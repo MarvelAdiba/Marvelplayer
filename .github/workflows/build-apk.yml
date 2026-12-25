@@ -1,0 +1,38 @@
+name: Build Marvelplayer APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Kodi yuklab olish
+        uses: actions/checkout@v4
+
+      - name: JDK 17 o'rnatish
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Gradle sozlash
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Debug APK yig'ish
+        run: gradle assembleDebug --console=plain
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Marvelplayer.apk
+          gh release create "v1.0-${{ github.run_number }}" Marvelplayer.apk --target "${{ github.sha }}" --title "Marvelplayer 1.0 (${{ github.run_number }})" --notes "Avtomatik yig'ilgan APK" --latest
